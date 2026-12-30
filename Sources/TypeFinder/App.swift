@@ -13,6 +13,9 @@ struct TypeFinderApp: App {
         .commands {
             SidebarCommands()
             CommandMenu("Tìm kiếm") {
+                Button("Thêm loại file…", systemImage: "plus") { model.beginAdding() }
+                    .keyboardShortcut("n")
+                Divider()
                 Button("Quét lại", systemImage: "arrow.clockwise") { model.scan() }
                     .keyboardShortcut("r")
                 Button("Dừng", systemImage: "stop.fill") { model.stop() }

@@ -16,3 +16,69 @@ func appendingMatchesArrangingFromScratch(column: FileColumn, ascending: Bool) a
     #expect(appended.rows.map(\.id) == whole.rows.map(\.id))
     #expect(appended.size == whole.size)
 }
+
+@Test func parsesManyExtensions() {
+    let result = FileExtension.parse(" psd, .AI;*.fig psd\n a/b đuôi,,")
+    #expect(result.valid == ["psd", "ai", "fig"])
+    #expect(result.invalid == ["a/b", "đuôi"])
+}
+
+@MainActor private func withDefaults(_ body: (UserDefaults) async throws -> Void) async rethrows {
+    let suite = "typefinder-test-" + UUID().uuidString
+    defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    try await body(UserDefaults(suiteName: suite)!)
+}
+
+@MainActor private func waitForScan(_ model: FinderModel, rows: Int) async throws {
+    for _ in 0..<200 where model.isScanning || model.rows.count != rows { try await Task.sleep(for: .milliseconds(20)) }
+    #expect(model.rows.count == rows)
+}
+
+@MainActor @Test func savedTypesSurviveRelaunchAndQuickOnesDoNot() async throws {
+    let empty = FileManager.default.temporaryDirectory.appending(path: "typefinder-" + UUID().uuidString)
+    try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: empty) }
+    await withDefaults { defaults in
+        let model = FinderModel(defaults: defaults)
+        model.scope = .folder(empty)
+        for name in ["a", "b", "c"] { model.save(Category(id: name, title: name, symbol: "doc", extensions: [name + "x"])) }
+        model.moveSaved(from: [2], to: 0)
+        model.remove(model.savedCategories[1])
+        #expect(model.search(extension: ".psd"))
+        #expect(model.search(extension: "cx"))
+        #expect(model.categoryID == "c")
+        #expect(model.customCategories.map(\.title) == [".psd"])
+
+        let relaunched = FinderModel(defaults: defaults)
+        #expect(relaunched.savedCategories == model.savedCategories)
+        #expect(relaunched.savedCategories.map(\.id) == ["c", "b"])
+        #expect(relaunched.customCategories.isEmpty)
+
+        defaults.set(Data("hỏng".utf8), forKey: "categories")
+        #expect(FinderModel(defaults: defaults).savedCategories.isEmpty)
+    }
+}
+
+@MainActor @Test func editingTheSelectedTypeUpdatesItsFiles() async throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: "typefinder-" + UUID().uuidString)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    for name in ["1.psd", "2.ai", "3.png"] { try Data("x".utf8).write(to: root.appending(path: name)) }
+    try await withDefaults { defaults in
+        let model = FinderModel(defaults: defaults)
+        model.scope = .folder(root)
+        var design = Category(id: "d", title: "Thiết kế", symbol: "doc", extensions: ["psd"])
+        model.save(design)
+        try await waitForScan(model, rows: 1)
+        design.extensions = ["psd", "ai", "png"]
+        model.save(design)
+        try await waitForScan(model, rows: 3)
+        design.title = "Đồ họa"
+        model.save(design)
+        #expect(!model.isScanning)
+        design.extensions = ["png"]
+        model.save(design)
+        #expect(!model.isScanning)
+        try await waitForScan(model, rows: 1)
+    }
+}

@@ -78,19 +78,45 @@ private struct Sidebar: View {
     @Bindable var model: FinderModel
 
     var body: some View {
-        List(selection: $model.categoryID) {
-            Section("Loại file") {
-                ForEach(Category.builtIn) { row($0) }
-            }
-            if !model.customCategories.isEmpty {
-                Section("Đuôi khác") {
-                    ForEach(model.customCategories) { category in
-                        row(category).contextMenu {
-                            Button("Bỏ khỏi danh sách", systemImage: "minus.circle") { model.remove(category) }
+        ScrollViewReader { proxy in
+            List(selection: $model.categoryID) {
+                Section("Loại file") {
+                    ForEach(Category.builtIn) { row($0) }
+                }
+                if !model.savedCategories.isEmpty {
+                    Section("Của tôi") {
+                        ForEach(model.savedCategories) { category in
+                            row(category).contextMenu {
+                                Button("Sửa…", systemImage: "pencil") { model.editing = category }
+                                Button("Xóa", systemImage: "trash", role: .destructive) { model.remove(category) }
+                            }
+                        }
+                        .onMove { model.moveSaved(from: $0, to: $1) }
+                    }
+                }
+                if !model.customCategories.isEmpty {
+                    Section("Đuôi khác") {
+                        ForEach(model.customCategories) { category in
+                            row(category).contextMenu {
+                                Button("Bỏ khỏi danh sách", systemImage: "minus.circle") { model.remove(category) }
+                            }
                         }
                     }
                 }
             }
+            .onChange(of: model.categoryID) { _, id in
+                if let id { proxy.scrollTo(id) }
+            }
+        }
+        .safeAreaBar(edge: .bottom) {
+            Button("Thêm loại file", systemImage: "plus") { model.beginAdding() }
+                .buttonStyle(.borderless)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+        }
+        .sheet(item: $model.editing) { category in
+            CategoryEditor(category: category, isNew: !model.savedCategories.contains { $0.id == category.id }, save: model.save)
         }
     }
 

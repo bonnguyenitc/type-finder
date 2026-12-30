@@ -45,6 +45,18 @@ enum FileExtension {
     }
 }
 
+extension FileExtension {
+    /// "psd, .AI fig" → các đuôi hợp lệ không trùng, và những phần không dùng được.
+    static func parse(_ input: String) -> (valid: [String], invalid: [String]) {
+        var valid: [String] = [], invalid: [String] = []
+        for part in input.split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" }).map(String.init) {
+            guard let ext = normalize(part) else { invalid.append(part); continue }
+            if !valid.contains(ext) { valid.append(ext) }
+        }
+        return (valid, invalid)
+    }
+}
+
 /// Duyệt cây thư mục song song bằng getattrlistbulk. Mỗi đối tượng quét một lần.
 final class FileScanner: @unchecked Sendable { // mọi trạng thái thay đổi được đều nằm sau `lock`
     struct Update: Sendable {

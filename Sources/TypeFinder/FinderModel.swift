@@ -2,11 +2,11 @@ import AppKit
 import Observation
 import SwiftUI
 
-struct Category: Identifiable, Hashable, Sendable {
+struct Category: Identifiable, Hashable, Codable, Sendable {
     let id: String
-    let title: String
-    let symbol: String
-    let extensions: [String]
+    var title: String
+    var symbol: String
+    var extensions: [String]
 
     static let builtIn = [
         Category(id: "video", title: "Video", symbol: "film", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "webm"]),
@@ -77,6 +77,14 @@ final class FinderModel {
     }
     var previewURL: URL?
 
+    /// Loại đang mở trong sheet thêm hoặc sửa.
+    var editing: Category?
+
+    /// Loại người dùng tự tạo, được lưu lại.
+    private(set) var savedCategories: [Category] {
+        didSet { defaults.set(try? JSONEncoder().encode(savedCategories), forKey: Self.savedKey) }
+    }
+    /// Đuôi gõ nhanh trên thanh công cụ, chỉ còn đến khi thoát app.
     private(set) var customCategories: [Category] = []
     private(set) var rows: [FileItem] = []
     /// Tăng mỗi khi `rows` đổi, để bảng khỏi so sánh từng dòng.
@@ -87,6 +95,8 @@ final class FinderModel {
     private(set) var isScanning = false
     private(set) var wasStopped = false
 
+    private static let savedKey = "categories"
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var found: [String: [FileItem]] = [:]
     @ObservationIgnored private var scannedExtensions = Set<String>()
     /// `rows` đang ứng với cách xem nào và đã gồm bao nhiêu file nguồn.
@@ -95,29 +105,54 @@ final class FinderModel {
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
-    var category: Category? { (Category.builtIn + customCategories).first { $0.id == categoryID } }
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        savedCategories = defaults.data(forKey: Self.savedKey).flatMap { try? JSONDecoder().decode([Category].self, from: $0) } ?? []
+    }
+
+    private var allCategories: [Category] { Category.builtIn + savedCategories + customCategories }
+    var category: Category? { allCategories.first { $0.id == categoryID } }
     var selectedItems: [FileItem] { selection.isEmpty ? [] : rows.filter { selection.contains($0.id) } }
 
     func count(_ category: Category) -> Int { category.extensions.reduce(0) { $0 + (counts[$1] ?? 0) } }
+
+    // MARK: Loại file tự tạo
+
+    func beginAdding() {
+        if editing == nil { editing = Category(id: UUID().uuidString, title: "", symbol: "doc", extensions: []) }
+    }
+
+    /// Thêm mới hoặc thay loại có cùng id, rồi chọn nó.
+    func save(_ category: Category) {
+        if let index = savedCategories.firstIndex(where: { $0.id == category.id }) {
+            savedCategories[index] = category
+        } else {
+            savedCategories.append(category)
+        }
+        if categoryID == category.id { selectionChanged() } else { categoryID = category.id }
+    }
+
+    func moveSaved(from source: IndexSet, to destination: Int) { savedCategories.move(fromOffsets: source, toOffset: destination) }
+
+    func remove(_ category: Category) {
+        savedCategories.removeAll { $0.id == category.id }
+        customCategories.removeAll { $0.id == category.id }
+        if categoryID == category.id { categoryID = nil }
+    }
 
     // MARK: Quét
 
     /// Trả về false nếu đuôi không hợp lệ.
     func search(extension input: String) -> Bool {
         guard let ext = FileExtension.normalize(input) else { return false }
-        if let single = Category.builtIn.first(where: { $0.extensions == [ext] }) {
-            categoryID = single.id
+        if let existing = allCategories.first(where: { $0.extensions == [ext] }) {
+            categoryID = existing.id
             return true
         }
         let category = Category.custom(ext)
-        if !customCategories.contains(category) { customCategories.append(category) }
+        customCategories.append(category)
         categoryID = category.id
         return true
-    }
-
-    func remove(_ category: Category) {
-        customCategories.removeAll { $0 == category }
-        if categoryID == category.id { categoryID = nil }
     }
 
     func scan() {
@@ -129,7 +164,7 @@ final class FinderModel {
         progress = FileScanner.Update()
         selection = []
         showRows([])
-        scannedExtensions = Set((Category.builtIn + customCategories).flatMap(\.extensions))
+        scannedExtensions = Set(allCategories.flatMap(\.extensions))
         let scanner = FileScanner(root: scope.root, extensions: scannedExtensions)
         self.scanner = scanner
         scanTask = Task { await follow(scanner) }
