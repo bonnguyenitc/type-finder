@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "TypeFinder",
-    defaultLocalization: "vi",
+    defaultLocalization: "en",
     platforms: [.macOS(.v26)],
     targets: [
         .executableTarget(name: "TypeFinder"),

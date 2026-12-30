@@ -16,13 +16,13 @@ struct ContentView: View {
                 .navigationTitle(model.category?.title ?? "TypeFinder")
                 .navigationSubtitle(model.scope.title)
                 .toolbar { toolbar }
-                .searchable(text: $model.filter, prompt: "Lọc theo tên")
+                .searchable(text: $model.filter, prompt: "Filter by name")
         }
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { model.scope = .folder(url) }
         }
-        .alert("Đuôi file không hợp lệ", isPresented: $inputIsInvalid) {} message: {
-            Text("Nhập một đuôi như mp4 hoặc .pdf, tối đa 16 ký tự, không dấu và không có khoảng trắng.")
+        .alert("Invalid File Extension", isPresented: $inputIsInvalid) {} message: {
+            Text("Enter one extension, such as mp4 or .pdf. Use up to 16 characters, without accents or spaces.")
         }
     }
 
@@ -33,42 +33,42 @@ struct ContentView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem {
             Menu {
-                Picker("Nơi tìm", selection: $model.scope) {
+                Picker("Search in", selection: $model.scope) {
                     option(.home)
                     option(.computer)
                     if case .folder = model.scope { option(model.scope) }
                 }
                 .pickerStyle(.inline)
-                Button("Chọn thư mục hoặc ổ…", systemImage: "folder.badge.plus") { choosingFolder = true }
+                Button("Choose Folder or Drive…", systemImage: "folder.badge.plus") { choosingFolder = true }
             } label: {
                 Label(model.scope.title, systemImage: model.scope.symbol).labelStyle(.titleAndIcon)
             }
-            .help("Nơi tìm")
+            .help("Search in")
         }
         ToolbarItem {
-            TextField("Đuôi file", text: $extensionInput, prompt: Text("Đuôi khác, ví dụ .psd"))
+            TextField("Extensions", text: $extensionInput, prompt: Text("Other, such as .psd"))
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 10)
                 .frame(width: 170)
                 .onSubmit {
                     if model.search(extension: extensionInput) { extensionInput = "" } else { inputIsInvalid = true }
                 }
-                .help("Nhập đuôi file rồi nhấn Return")
+                .help("Type a file extension, then press Return")
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {
             if model.isScanning {
-                Button("Dừng", systemImage: "stop.fill") { model.stop() }.help("Dừng quét")
+                Button("Stop", systemImage: "stop.fill") { model.stop() }.help("Stop scanning")
             } else {
-                Button("Quét lại", systemImage: "arrow.clockwise") { model.scan() }
-                    .help("Quét lại")
+                Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
+                    .help("Scan Again")
                     .disabled(model.category == nil)
             }
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {
-            Button("Hiện trong Finder", systemImage: "finder") { model.reveal(model.selectedItems) }
-                .help("Hiện file đang chọn trong Finder (⇧⌘R)")
+            Button("Show in Finder", systemImage: "finder") { model.reveal(model.selectedItems) }
+                .help("Show the selected files in Finder (⇧⌘R)")
                 .disabled(model.selection.isEmpty)
         }
     }
@@ -80,25 +80,25 @@ private struct Sidebar: View {
     var body: some View {
         ScrollViewReader { proxy in
             List(selection: $model.categoryID) {
-                Section("Loại file") {
+                Section("File Types") {
                     ForEach(Category.builtIn) { row($0) }
                 }
                 if !model.savedCategories.isEmpty {
-                    Section("Của tôi") {
+                    Section("My Types") {
                         ForEach(model.savedCategories) { category in
                             row(category).contextMenu {
-                                Button("Sửa…", systemImage: "pencil") { model.editing = category }
-                                Button("Xóa", systemImage: "trash", role: .destructive) { model.remove(category) }
+                                Button("Edit…", systemImage: "pencil") { model.editing = category }
+                                Button("Delete", systemImage: "trash", role: .destructive) { model.remove(category) }
                             }
                         }
                         .onMove { model.moveSaved(from: $0, to: $1) }
                     }
                 }
                 if !model.customCategories.isEmpty {
-                    Section("Đuôi khác") {
+                    Section("Other Extensions") {
                         ForEach(model.customCategories) { category in
                             row(category).contextMenu {
-                                Button("Bỏ khỏi danh sách", systemImage: "minus.circle") { model.remove(category) }
+                                Button("Remove from List", systemImage: "minus.circle") { model.remove(category) }
                             }
                         }
                     }
@@ -109,7 +109,7 @@ private struct Sidebar: View {
             }
         }
         .safeAreaBar(edge: .bottom) {
-            Button("Thêm loại file", systemImage: "plus") { model.beginAdding() }
+            Button("Add File Type", systemImage: "plus") { model.beginAdding() }
                 .buttonStyle(.borderless)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
@@ -144,16 +144,16 @@ private struct Results: View {
 
     @ViewBuilder private var emptyState: some View {
         if model.category == nil {
-            ContentUnavailableView("Chọn một loại file", systemImage: "sidebar.left",
-                                   description: Text("Chọn ở thanh bên hoặc nhập đuôi bất kỳ trên thanh công cụ. macOS có thể hỏi quyền đọc một số thư mục trong lần quét đầu."))
+            ContentUnavailableView("Choose a File Type", systemImage: "sidebar.left",
+                                   description: Text("Pick one in the sidebar, or type any extension in the toolbar. macOS may ask for access to some folders during the first scan."))
         } else if model.rows.isEmpty {
             if model.isScanning {
-                ProgressView("Đang quét…")
+                ProgressView("Scanning…")
             } else if !model.filter.isEmpty {
                 ContentUnavailableView.search(text: model.filter)
             } else {
-                ContentUnavailableView("Không có file nào", systemImage: "doc.questionmark",
-                                       description: Text(model.wasStopped ? "Lượt quét đã dừng giữa chừng." : "Không tìm thấy trong \(model.scope.title)."))
+                ContentUnavailableView("No Files", systemImage: "doc.questionmark",
+                                       description: model.wasStopped ? Text("The scan was stopped before it finished.") : Text("Nothing found in \(model.scope.title)."))
             }
         }
     }
@@ -167,14 +167,14 @@ private struct StatusBar: View {
     var body: some View {
         HStack(spacing: 8) {
             if model.isScanning { ProgressView().controlSize(.small) }
-            Text("\(model.rows.count.formatted()) file, \(model.totalSize.formatted(.byteCount(style: .file)))")
+            Text("\(model.rows.count) files, \(model.totalSize.formatted(.byteCount(style: .file)))")
             Spacer()
             if model.progress.unreadable > 0, !model.isScanning {
-                Button("Kết quả chưa đủ", systemImage: "exclamationmark.triangle") { showingBlocked = true }
+                Button("Results Are Incomplete", systemImage: "exclamationmark.triangle") { showingBlocked = true }
                     .buttonStyle(.borderless)
                     .popover(isPresented: $showingBlocked) { blockedDetails }
             }
-            Text(state).foregroundStyle(.secondary)
+            state.foregroundStyle(.secondary)
         }
         .font(.callout)
         .monospacedDigit()
@@ -182,23 +182,23 @@ private struct StatusBar: View {
         .padding(.vertical, 8)
     }
 
-    private var state: String {
-        let visited = model.progress.visited.formatted()
-        if model.isScanning { return "Đang quét, đã xem \(visited) mục" }
-        return model.wasStopped ? "Đã dừng sau \(visited) mục" : "Đã xem \(visited) mục"
+    private var state: Text {
+        let visited = model.progress.visited
+        if model.isScanning { return Text("Scanning, \(visited) items checked") }
+        return model.wasStopped ? Text("Stopped after \(visited) items") : Text("\(visited) items checked")
     }
 
     private var blockedDetails: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(model.progress.unreadable.formatted()) thư mục không đọc được").font(.headline)
+            Text("\(model.progress.unreadable) folders couldn’t be read").font(.headline)
             if model.progress.blockedByPrivacy > 0 {
-                Text("macOS chặn \(model.progress.blockedByPrivacy.formatted()) thư mục trong số đó vì quyền riêng tư. Bật TypeFinder trong Quyền truy cập toàn bộ ổ đĩa, mở lại app rồi quét lại.")
-                Button("Mở Cài đặt hệ thống") {
+                Text("macOS blocked \(model.progress.blockedByPrivacy) of them to protect your privacy. Turn on TypeFinder in Full Disk Access, reopen the app, then scan again.")
+                Button("Open System Settings") {
                     openURL(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                Text("Tài khoản của bạn không có quyền đọc các thư mục này.")
+                Text("Your account doesn’t have the required permission.")
             }
         }
         .fixedSize(horizontal: false, vertical: true)

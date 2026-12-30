@@ -10,9 +10,18 @@ struct CategoryEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     private static let symbols: [(name: String, label: String)] = [
-        ("doc", "Tài liệu"), ("paintpalette", "Thiết kế"), ("cube", "3D"), ("chevron.left.forwardslash.chevron.right", "Mã nguồn"),
-        ("textformat", "Phông chữ"), ("book", "Sách"), ("tablecells", "Bảng tính"), ("camera", "Máy ảnh"),
-        ("waveform", "Âm thanh"), ("app", "Ứng dụng"), ("terminal", "Dòng lệnh"), ("externaldrive", "Ổ đĩa"),
+        ("doc", String(localized: "Documents")),
+        ("paintpalette", String(localized: "Design")),
+        ("cube", String(localized: "3D")),
+        ("chevron.left.forwardslash.chevron.right", String(localized: "Source code")),
+        ("textformat", String(localized: "Fonts")),
+        ("book", String(localized: "Books")),
+        ("tablecells", String(localized: "Spreadsheets")),
+        ("camera", String(localized: "Camera")),
+        ("waveform", String(localized: "Sound")),
+        ("app", String(localized: "Apps")),
+        ("terminal", String(localized: "Command line")),
+        ("externaldrive", String(localized: "Drive")),
     ]
 
     init(category: Category, isNew: Bool, save: @escaping (Category) -> Void) {
@@ -28,20 +37,20 @@ struct CategoryEditor: View {
         let parsed = FileExtension.parse(extensions)
         Form {
             Section {
-                TextField("Tên", text: $category.title, prompt: Text("Thiết kế"))
-                TextField("Đuôi file", text: $extensions, prompt: Text("psd, ai, fig"))
+                TextField("Name", text: $category.title, prompt: Text("Design"))
+                TextField("Extensions", text: $extensions, prompt: Text("psd, ai, fig"))
             } header: {
-                Text(isNew ? "Thêm loại file" : "Sửa loại file")
+                isNew ? Text("Add File Type") : Text("Edit File Type")
             } footer: {
                 if parsed.invalid.isEmpty {
-                    Text("Ngăn cách các đuôi bằng dấu phẩy hoặc khoảng trắng.").foregroundStyle(.secondary)
+                    Text("Separate extensions with commas or spaces.").foregroundStyle(.secondary)
                 } else {
-                    Label("Không dùng được: \(parsed.invalid.joined(separator: ", ")). Mỗi đuôi tối đa 16 ký tự, không dấu.",
+                    Label("Can’t use: \(parsed.invalid.joined(separator: ", ")). Each extension can have up to 16 characters, without accents.",
                           systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
             }
-            Section("Biểu tượng") {
+            Section("Icon") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
                     ForEach(Self.symbols, id: \.name) { symbolButton($0.name, label: $0.label) }
                 }
@@ -52,10 +61,10 @@ struct CategoryEditor: View {
         .fixedSize(horizontal: false, vertical: true)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Hủy", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel) { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Lưu") {
+                Button("Save") {
                     category.title = title
                     category.extensions = parsed.valid
                     save(category)

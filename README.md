@@ -28,7 +28,7 @@ Spotlight only finds what it has indexed. On the Mac this was built on, it retur
 - **Private.** The app makes no network requests and never changes or deletes your files.
 - **Apple frameworks only.** SwiftUI and AppKit, with no third-party dependencies.
 
-The interface is currently in Vietnamese only.
+The interface is available in English, Vietnamese and Simplified Chinese. It follows your macOS language. To choose another one, use the **Language** menu in the menu bar.
 
 ## Install
 
@@ -45,7 +45,7 @@ To keep it, copy `dist/TypeFinder.app` to `/Applications`.
 
 ### Full Disk Access
 
-macOS blocks apps from reading some folders. When that happens, the status bar shows **Kết quả chưa đủ** ("Results are incomplete"). To include those folders, turn on TypeFinder in **System Settings → Privacy & Security → Full Disk Access**, reopen the app and scan again.
+macOS blocks apps from reading some folders. When that happens, the status bar shows **Results Are Incomplete**. To include those folders, turn on TypeFinder in **System Settings → Privacy & Security → Full Disk Access**, reopen the app and scan again.
 
 The build is signed ad hoc, so macOS may ask for permission again after you rebuild.
 
@@ -102,6 +102,11 @@ TYPEFINDER_COMPARE="$HOME" swift test -c release -Xswiftc -enable-testing --filt
 | `FileTable.swift` | Results table, built on `NSTableView` to stay fast with 100,000+ rows |
 | `ContentView.swift` | Window, toolbar and sidebar |
 | `CategoryEditor.swift` | Sheet for adding and editing file types |
+| `Localizable.xcstrings` | All interface text and its translations |
+
+### Translations
+
+All text lives in `Localizable.xcstrings`, which you can edit in Xcode. To add a language, translate every string, then add its code to `CFBundleLocalizations` in `Info.plist`, to `AppLanguage.swift` and to the list in `LocalizationTests.swift`. `swift test` fails if a translation is missing.
 
 ## Contributing
 

@@ -9,13 +9,13 @@ struct Category: Identifiable, Hashable, Codable, Sendable {
     var extensions: [String]
 
     static let builtIn = [
-        Category(id: "video", title: "Video", symbol: "film", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "webm"]),
-        Category(id: "pdf", title: "PDF", symbol: "text.document", extensions: ["pdf"]),
-        Category(id: "image", title: "Ảnh", symbol: "photo", extensions: ["jpg", "jpeg", "png", "heic", "gif", "webp", "tiff", "tif", "bmp"]),
-        Category(id: "audio", title: "Nhạc", symbol: "music.note", extensions: ["mp3", "m4a", "wav", "aac", "flac", "aiff", "ogg"]),
-        Category(id: "document", title: "Tài liệu", symbol: "doc.richtext",
+        Category(id: "video", title: String(localized: "Video"), symbol: "film", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "webm"]),
+        Category(id: "pdf", title: String(localized: "PDF"), symbol: "text.document", extensions: ["pdf"]),
+        Category(id: "image", title: String(localized: "Images"), symbol: "photo", extensions: ["jpg", "jpeg", "png", "heic", "gif", "webp", "tiff", "tif", "bmp"]),
+        Category(id: "audio", title: String(localized: "Audio"), symbol: "music.note", extensions: ["mp3", "m4a", "wav", "aac", "flac", "aiff", "ogg"]),
+        Category(id: "document", title: String(localized: "Documents"), symbol: "doc.richtext",
                  extensions: ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key", "rtf", "csv", "epub"]),
-        Category(id: "archive", title: "File nén", symbol: "archivebox", extensions: ["zip", "rar", "7z", "gz", "tar", "dmg", "iso"]),
+        Category(id: "archive", title: String(localized: "Archives"), symbol: "archivebox", extensions: ["zip", "rar", "7z", "gz", "tar", "dmg", "iso"]),
     ]
 
     static func custom(_ ext: String) -> Category {
@@ -36,8 +36,8 @@ enum Scope: Hashable {
 
     var title: String {
         switch self {
-        case .home: "Home"
-        case .computer: "Toàn máy"
+        case .home: String(localized: "Home")
+        case .computer: String(localized: "This Mac")
         case .folder(let url): FileManager.default.displayName(atPath: url.path(percentEncoded: false))
         }
     }

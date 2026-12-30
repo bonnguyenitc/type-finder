@@ -16,6 +16,7 @@ struct FileTable: NSViewRepresentable {
             let item = NSTableColumn(identifier: .init(column.rawValue))
             item.title = column.title
             item.minWidth = column.minWidth
+            item.maxWidth = column.maxWidth
             item.width = column.width
             item.sortDescriptorPrototype = NSSortDescriptor(key: column.rawValue, ascending: column == .name || column == .folder)
             if column == .size { item.headerCell.alignment = .right }
@@ -24,11 +25,11 @@ struct FileTable: NSViewRepresentable {
         table.sortDescriptors = [NSSortDescriptor(key: model.sort.column.rawValue, ascending: model.sort.ascending)]
         table.allowsMultipleSelection = true
         table.usesAlternatingRowBackgroundColors = true
-        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.autosaveName = "files"
         table.autosaveTableColumns = true
         table.setDraggingSourceOperationMask([.copy, .link, .generic], forLocal: false)
-        table.setAccessibilityLabel("Danh sách file")
+        table.setAccessibilityLabel(String(localized: "File list"))
         table.dataSource = coordinator
         table.delegate = coordinator
         table.target = coordinator
@@ -146,10 +147,10 @@ enum FileColumn: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .name: "Tên"
-        case .folder: "Thư mục"
-        case .size: "Dung lượng"
-        case .modified: "Ngày sửa"
+        case .name: String(localized: "Name")
+        case .folder: String(localized: "Folder")
+        case .size: String(localized: "Size")
+        case .modified: String(localized: "Date Modified")
         }
     }
 
@@ -162,7 +163,15 @@ enum FileColumn: String, CaseIterable, Sendable {
         }
     }
 
-    var minWidth: CGFloat { self == .name || self == .folder ? 120 : 80 }
+    var minWidth: CGFloat { self == .size ? 80 : self == .modified ? 150 : 120 }
+    /// Cột dung lượng và ngày không cần rộng thêm, phần dư dành cho tên và thư mục.
+    var maxWidth: CGFloat {
+        switch self {
+        case .name, .folder: .greatestFiniteMagnitude
+        case .size: 110
+        case .modified: 180
+        }
+    }
 
     func text(_ item: FileItem) -> String {
         switch self {
